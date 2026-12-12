@@ -178,6 +178,9 @@ h2.step span{display:inline-grid;place-items:center;width:26px;height:26px;borde
 .inc[hidden]{display:none}
 .ph small{display:block;font-size:11px;letter-spacing:.18em;font-weight:700;color:#f49b26;margin-top:6px}
 .tip{color:#66768a;font-size:13.5px;margin:12px 2px 0}
+.prenote{background:#fff7ea;border:1.5px solid #f4c98a;color:#8a5a12;font-weight:700;border-radius:10px;padding:8px 12px;margin:10px 0;text-align:left;font-size:14.5px}
+.prenote b{color:#d9480f}
+.crow .cn small.pre{color:#d9480f;font-weight:800}
 .toast{position:fixed;left:50%;bottom:90px;max-width:90vw;text-align:center;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:999px;font-weight:700;z-index:60;box-shadow:0 6px 20px #0004;transition:opacity .3s;pointer-events:none}
 .toast[hidden]{display:block;opacity:0}
 </style>
@@ -247,11 +250,13 @@ const API_KEY='commaip';
 /* =================================================== */
 
 const DEMO=!SHEET_URL;
-const GROUPS=[['ip','TEAM COMMA 逗點 IP 周邊']];
+const GROUPS=[['box','TEAM COMMA 盲盒｜預購'],['ip','TEAM COMMA 逗點 IP 周邊']];
 // price＝現場售價；img 留空會先顯示文字卡，之後補上圖片路徑即可（例如 'img/ip-film.jpg'）
 // opts 留空＝點一下直接加 1 個；若之後有款式可選，照 [['s','款式',['A款','B款']]] 的格式填
 // count＝試算表裡統計欄位的名稱（新增商品時，收單程式的 COUNT_KEYS 也要加上同樣名稱）
 const ITEMS=[
+  {id:'boxM',group:'box',price:2000,name:'盲盒 中盒',sub:'一中盒 5 個',pre:true,count:'盲盒-中盒',img:'img/ip-blindbox.jpg',opts:[]},
+  {id:'boxS',group:'box',price:500,name:'盲盒 單盒',sub:'1 個',pre:true,count:'盲盒-單盒',img:'img/ip-blindbox.jpg',opts:[]},
   {id:'pencil',group:'ip',price:80,name:'鉛筆帆布袋',count:'鉛筆帆布袋',img:'img/ip-pencilcase.jpg',opts:[]},
   {id:'lunch',group:'ip',price:150,name:'便當提袋',count:'便當提袋',img:'img/ip-lunchbag.jpg',opts:[]},
   {id:'film',group:'ip',price:10,name:'轉印膠膜',sub:'單入',count:'轉印膠膜',img:'',opts:[]},
@@ -282,7 +287,7 @@ async function api(d){
 
 /* ---------- 商品 ---------- */
 function renderGrid(){
-  $('grid').innerHTML=GROUPS.map(([g,title])=>`<h3 class="grp">${title}</h3><div class="grid">${ITEMS.filter(it=>it.group===g).map(it=>`<button class="prod" data-id="${it.id}">${pic(it)}<div class="pi"><div class="pn">${esc(it.name)}</div>${it.sub?`<div class="psub">${esc(it.sub)}</div>`:''}<div class="pp">${money(it.price)}</div></div><span class="inc" id="inc_${it.id}" hidden></span></button>`).join('')}</div><p class="tip">💡 點一下加 1 個，可連續點；數量也能在「購買清單」裡加減。</p>`).join('');
+  $('grid').innerHTML=GROUPS.map(([g,title])=>`<h3 class="grp">${title}</h3><div class="grid">${ITEMS.filter(it=>it.group===g).map(it=>`<button class="prod" data-id="${it.id}">${pic(it)}<div class="pi">${it.pre?'<span class="tag">預購商品</span>':''}<div class="pn">${esc(it.name)}</div>${it.sub?`<div class="psub">${esc(it.sub)}</div>`:''}<div class="pp">${money(it.price)}</div></div><span class="inc" id="inc_${it.id}" hidden></span></button>`).join('')}</div>`).join('')+'<p class="tip">💡 點一下加 1 個，可連續點；數量也能在「購買清單」裡加減。</p>';
   $('grid').querySelectorAll('.prod').forEach(b=>b.onclick=()=>{
     const it=ITEM(b.dataset.id);
     if(it.opts.length)return openOpt(it.id);
@@ -321,7 +326,7 @@ function addToCart(p){
 }
 const sum=()=>cart.reduce((a,r)=>a+ITEM(r.id).price*r.qty,0);
 const count=()=>cart.reduce((a,r)=>a+r.qty,0);
-function row(r,i){const it=ITEM(r.id);const d=desc(r);return `<div class="crow"><div class="cn"><b>${esc(it.name)}</b>${d?`<small>${esc(d)}</small>`:''}<small>${money(it.price)} × ${r.qty}</small></div><div class="qty"><button data-i="${i}" data-d="-1">−</button><span>${r.qty}</span><button data-i="${i}" data-d="1">＋</button></div><div class="ca">${money(it.price*r.qty)}</div></div>`}
+function row(r,i){const it=ITEM(r.id);const d=desc(r);return `<div class="crow"><div class="cn"><b>${esc(it.name)}</b>${it.pre?'<small class="pre">預購・今天不會拿到實品</small>':''}${d?`<small>${esc(d)}</small>`:''}<small>${money(it.price)} × ${r.qty}</small></div><div class="qty"><button data-i="${i}" data-d="-1">−</button><span>${r.qty}</span><button data-i="${i}" data-d="1">＋</button></div><div class="ca">${money(it.price*r.qty)}</div></div>`}
 function renderCart(){
   $('cart').innerHTML=cart.length?cart.map(row).join(''):'<div class="empty">👈 點左邊的商品加入清單</div>';
   $('cart').querySelectorAll('.qty button').forEach(b=>b.onclick=()=>{const r=cart[+b.dataset.i];r.qty+=+b.dataset.d;if(r.qty<1)cart.splice(+b.dataset.i,1);else if(r.qty>999)r.qty=999;renderCart()});
@@ -393,16 +398,19 @@ $('submit').onclick=()=>{
   if(c===null)return fail('請輸入實收金額',$('cash'));
   if(c<t)return fail('實收金額不足，還差 '+money(t-c),$('cash'));
   if(!$('paid').checked)return fail('請確認已收到現金，並勾選「已收到現金並完成找零」');
-  const lines=cart.map(r=>{const it=ITEM(r.id);const d=desc(r);return {text:`${it.name}${d?'（'+d+'）':''} × ${r.qty}`,amt:it.price*r.qty}});
+  const lines=cart.map(r=>{const it=ITEM(r.id);const d=desc(r);return {text:`${it.pre?'【預購】':''}${it.name}${d?'（'+d+'）':''} × ${r.qty}`,amt:it.price*r.qty}});
   const order={action:'sale',orderId:orderId(),invoiceType:INV[inv],invoiceValue:invValue,email,taxId:tx,memo:v('memo'),
-    items:lines.map(l=>l.text+'｜'+money(l.amt)).join('\n'),lines,total:t,cash:c,change:c-t,payment:'現金',counts:counts(),clientTime:new Date().toISOString()};
+    items:lines.map(l=>l.text+'｜'+money(l.amt)).join('\n'),lines,total:t,cash:c,change:c-t,payment:'現金',preorder:hasPre(),counts:counts(),clientTime:new Date().toISOString()};
   confirmView(order);
 };
+const hasPre=()=>cart.some(r=>ITEM(r.id).pre);
+const PRE_NOTE='盲盒為<b>預購商品</b>，今天不會拿到實品，到貨後再交付。';
 function invText(o){return o.invoiceType==='捐贈'?'捐贈':o.invoiceType+'：'+o.invoiceValue}
 function confirmView(o){
   openCf(`<h3>請和顧客確認</h3><p style="color:#66768a;margin:0">確認無誤後按「確認送出」${o.email?'，系統會寄出訂單完成通知信':''}。</p>
   <div class="mail"><small>🧾 電子發票</small><b>${esc(invText(o))}</b>${o.taxId?`<small style="margin-top:4px">公司統編 ${esc(o.taxId)}</small>`:''}</div>
   <ul>${o.lines.map(l=>`<li><span>${esc(l.text)}</span><b>${money(l.amt)}</b></li>`).join('')}</ul>
+  ${o.preorder?`<p class="prenote">📦 請告知顧客：${PRE_NOTE}</p>`:''}
   <dl><dt>應收</dt><dd style="font-size:18px">${money(o.total)}</dd><dt>實收現金</dt><dd>${money(o.cash)}</dd><dt>找零</dt><dd style="color:#b45309;font-size:18px">${money(o.change)}</dd></dl>
   <div class="row2"><button class="btn ghost" id="cfBack">返回修改</button><button class="btn" id="cfGo">確認送出</button></div><p class="err" id="cfErr"></p>`);
   $('cfBack').onclick=closeCf;
@@ -421,6 +429,7 @@ function doneView(o,queued,mailFail){
   openCf(`<div class="done"><div class="ok${queued?' wait':''}">${queued?'⏳':'✓'}</div><h3>${queued?'訂單已暫存在這台裝置':'訂單完成！'}</h3><div class="oid">${esc(o.orderId)}</div>
   <div class="chg"><small>找零</small><b>${money(o.change)}</b></div>
   <p class="big">${queued?'目前網路不穩，網路恢復後會自動上傳'+(o.email?'並寄出通知信':'')+'。<br><span style="color:#d9480f;font-size:14px">請不要清除瀏覽器資料，也不要重複結帳這筆。</span>':mailFail?'已記錄，但通知信寄送失敗，可在試算表重寄。':o.email?`已寄出訂單完成通知至<br><b>${esc(o.email)}</b><br><span style="font-size:14px;color:#66768a">電子發票將於後續寄送</span>`:`<span style="font-size:15px;color:#66768a">發票：${esc(invText(o))}</span>`}</p>
+  ${o.preorder?`<p class="prenote">📦 ${PRE_NOTE}</p>`:''}
   <button class="btn dark" id="nextBtn" style="margin-top:12px">下一位顧客 →</button></div>`,true);
   $('nextBtn').onclick=()=>{resetForm();closeCf();window.scrollTo({top:0,behavior:'smooth'})};
 }
