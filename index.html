@@ -57,7 +57,7 @@ h2.step span{display:inline-grid;place-items:center;width:26px;height:26px;borde
 #bags button:hover{border-color:var(--orange)}
 .crow.gift .cn b,.crow.gift .ca{color:var(--ok)}
 .crow.bagrow .cn b{font-size:14px}
-.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}
 .tabs button{height:44px;border:1.5px solid var(--line);background:#fff;border-radius:10px;font-weight:800;color:var(--navy);padding:0 4px;font-size:15px}
 .tabs button.on{background:var(--navy);border-color:var(--navy);color:#fff}
 .donate{background:#fdf2f6;border:1.5px solid #f3c4d6;border-radius:12px;padding:12px;margin-bottom:12px;color:#8a2c52;font-weight:700}
@@ -211,9 +211,8 @@ h2.step span{display:inline-grid;place-items:center;width:26px;height:26px;borde
 
     <h2 class="step" id="infoStep"><span>3</span>電子發票</h2>
     <div class="panel">
-      <div class="tabs" id="invTabs"><button type="button" data-k="carrier" class="on">手機載具</button><button type="button" data-k="phone">電話</button><button type="button" data-k="email">電子信箱</button><button type="button" data-k="donate">捐贈</button></div>
-      <div class="field" id="f_carrier"><label for="carrier">手機條碼載具</label><input id="carrier" autocomplete="off" autocapitalize="characters" maxlength="8" placeholder="/ABC1234"><small>以「/」開頭共 8 碼。沒有載具，請改選電話或電子信箱。</small></div>
-      <div class="field" id="f_phone" hidden><label for="phone">手機號碼</label><input id="phone" type="tel" inputmode="tel" autocomplete="off" placeholder="0912345678"></div>
+      <div class="tabs" id="invTabs"><button type="button" data-k="carrier" class="on">手機載具</button><button type="button" data-k="email">電子信箱</button><button type="button" data-k="donate">捐贈</button></div>
+      <div class="field" id="f_carrier"><label for="carrier">手機條碼載具</label><input id="carrier" autocomplete="off" autocapitalize="characters" maxlength="8" placeholder="/ABC1234"><small>以「/」開頭共 8 碼。沒有載具，請改選電子信箱或捐贈。</small></div>
       <div class="field" id="f_email" hidden><label for="email">電子信箱</label><input id="email" type="email" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="example@email.com"><small>會寄出訂單完成通知信，之後的電子發票也寄到這裡。</small></div>
       <div class="donate" id="f_donate" hidden>💝 顧客不需要發票，本張發票將<b>捐贈</b>。</div>
       <div class="field" id="f_tax"><label for="taxId">公司統編（選填）</label><input id="taxId" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="8 碼數字"></div>
@@ -260,7 +259,7 @@ const ITEMS=[
   {id:'pencil',group:'ip',price:80,name:'鉛筆帆布袋',count:'鉛筆帆布袋',img:'img/ip-pencilcase.jpg',opts:[]},
   {id:'lunch',group:'ip',price:150,name:'便當提袋',count:'便當提袋',img:'img/ip-lunchbag.jpg',opts:[]},
   {id:'film',group:'ip',price:10,name:'轉印膠膜',sub:'單入',count:'轉印膠膜',img:'',opts:[]},
-  {id:'patch',group:'ip',price:30,name:'刺繡布標',sub:'單入',count:'刺繡布標',img:'',opts:[]}
+  {id:'patch',group:'ip',price:30,name:'刺繡布標',sub:'單入',count:'刺繡布標',img:'img/ip-patch.jpg',opts:[]}
 ];
 const ITEM=id=>ITEMS.find(x=>x.id===id);
 const $=id=>document.getElementById(id);
@@ -355,12 +354,12 @@ $('cash').addEventListener('input',()=>{const v=$('cash').value.replace(/[^\d]/g
 $('taxId').addEventListener('input',()=>{const v=$('taxId').value.replace(/\D/g,'');$('taxId').value=v});
 
 /* ---------- 發票開立方式 ---------- */
-const INV={carrier:'手機條碼載具',phone:'電話',email:'電子信箱',donate:'捐贈'};
+const INV={carrier:'手機條碼載具',email:'電子信箱',donate:'捐贈'};
 let inv='carrier';
 function setInv(k){
   inv=k;
   document.querySelectorAll('#invTabs button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
-  ['carrier','phone','email'].forEach(x=>$('f_'+x).hidden=x!==k);
+  ['carrier','email'].forEach(x=>$('f_'+x).hidden=x!==k);
   $('f_donate').hidden=k!=='donate';$('f_tax').hidden=k==='donate';
   $('err').textContent='';
   const f=$(k);if(f&&f.focus&&document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#invTabs'))f.focus();
@@ -380,13 +379,9 @@ $('submit').onclick=()=>{
   let invValue='',email='';
   if(inv==='carrier'){
     const cv=v('carrier').toUpperCase();$('carrier').value=cv;
-    if(!cv)return fail('請輸入手機條碼載具；沒有載具可改選「電話」「電子信箱」或「捐贈」',$('carrier'));
+    if(!cv)return fail('請輸入手機條碼載具；沒有載具可改選「電子信箱」或「捐贈」',$('carrier'));
     if(!/^\/[0-9A-Z.+\-]{7}$/.test(cv))return fail('手機條碼載具格式不正確（以「/」開頭共 8 碼）',$('carrier'));
     invValue=cv;
-  }else if(inv==='phone'){
-    const ph=v('phone').replace(/[\s-]/g,'');
-    if(!/^09\d{8}$/.test(ph))return fail('請輸入 09 開頭的 10 碼手機號碼',$('phone'));
-    invValue=ph;
   }else if(inv==='email'){
     const em=v('email');
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em))return fail('電子信箱格式不正確',$('email'));
@@ -433,7 +428,7 @@ function doneView(o,queued,mailFail){
   <button class="btn dark" id="nextBtn" style="margin-top:12px">下一位顧客 →</button></div>`,true);
   $('nextBtn').onclick=()=>{resetForm();closeCf();window.scrollTo({top:0,behavior:'smooth'})};
 }
-function resetForm(){cart=[];['phone','email','carrier','taxId','memo','cash'].forEach(id=>$(id).value='');setInv('carrier');$('paid').checked=false;$('err').textContent='';renderCart()}
+function resetForm(){cart=[];['email','carrier','taxId','memo','cash'].forEach(id=>$(id).value='');setInv('carrier');$('paid').checked=false;$('err').textContent='';renderCart()}
 
 /* ---------- 離線暫存與自動補傳（與 12 週年頁面分開存放） ---------- */
 const QK='liveip_queue',LK='liveip_log';
